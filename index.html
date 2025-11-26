@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BrightHome Realty — Listings</title>
+  <style>
+    :root{
+      --accent:#2563eb;
+      --muted:#6b7280;
+      --card:#ffffff;
+      --bg:#f7fafc;
+      --glass: rgba(255,255,255,0.6);
+      --shadow: 0 6px 18px rgba(15,23,42,0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#eef2ff);color:#0f172a}
+    header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;background:linear-gradient(90deg,rgba(255,255,255,0.7),rgba(255,255,255,0.5));backdrop-filter: blur(6px);box-shadow:var(--shadow);position:sticky;top:0;z-index:40}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;background:var(--accent);border-radius:10px;color:#fff;display:grid;place-items:center;font-weight:700}
+    h1{margin:0;font-size:18px}
+    .controls{display:flex;gap:12px;align-items:center}
+    .container{max-width:1200px;margin:28px auto;padding:0 18px}
+
+    /* layout */
+    .layout{display:grid;grid-template-columns:320px 1fr;gap:22px}
+    @media (max-width:900px){
+      .layout{grid-template-columns:1fr}
+    }
+
+    /* Filters */
+    .filters{background:var(--card);padding:18px;border-radius:12px;box-shadow:var(--shadow)}
+    .filters h3{margin:0 0 12px 0}
+    .field{margin-bottom:10px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type="text"],select,input[type="number"]{width:100%;padding:10px;border:1px solid #e6e9ef;border-radius:8px;font-size:14px}
+    .range-row{display:flex;gap:10px}
+    .quick-filters{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:8px 10px;border-radius:999px;border:1px solid #e6e9ef;background:#fff;font-size:13px;cursor:pointer}
+
+    /* results */
+    .results-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+    .card .media{height:160px;background-size:cover;background-position:center}
+    .card .body{padding:14px;flex:1;display:flex;flex-direction:column}
+    .meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .price{font-weight:700;font-size:16px}
+    .attrs{display:flex;gap:8px;font-size:13px;color:var(--muted);margin-bottom:10px}
+    .desc{flex:1;color:#111827;font-size:14px;margin-bottom:10px}
+    .cta{display:flex;gap:8px}
+    button{background:var(--accent);color:#fff;border:0;padding:9px 12px;border-radius:10px;cursor:pointer}
+    .btn-outline{background:transparent;border:1px solid #e6e9ef;color:var(--muted)}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;z-index:60}
+    .modal{background:var(--card);padding:18px;border-radius:12px;max-width:560px;width:100%;box-shadow:0 20px 40px rgba(2,6,23,0.35)}
+
+    footer{padding:18px;text-align:center;color:var(--muted);font-size:14px;margin-top:32px}
+
+    /* small helpers */
+    .muted{color:var(--muted)}
+    .empty{padding:40px;text-align:center;color:var(--muted);background:linear-gradient(180deg,#fff,#fbfbff);border-radius:12px}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">BH</div>
+      <div>
+        <h1>BrightHome Realty</h1>
+        <div class="muted" style="font-size:13px">Find your next home — fast</div>
+      </div>
+    </div>
+    <div class="controls">
+      <input id="miniSearch" type="text" placeholder="Search by city, neighborhood or keyword" style="padding:8px 10px;border-radius:8px;border:1px solid #e6e9ef" />
+      <button onclick="resetFilters()" class="btn-outline">Reset</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="layout">
+      <aside class="filters">
+        <h3>Filters</h3>
+        <div class="field">
+          <label>For</label>
+          <select id="filterPurpose">
+            <option value="any">Any</option>
+            <option value="sale">Sale</option>
+            <option value="rent">Rent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Min / Max Price (USD)</label>
+          <div class="range-row">
+            <input id="minPrice" type="number" placeholder="Min" />
+            <input id="maxPrice" type="number" placeholder="Max" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Bedrooms</label>
+          <select id="filterBeds">
+            <option value="any">Any</option>
+            <option value="1">1+</option>
+            <option value="2">2+</option>
+            <option value="3">3+</option>
+            <option value="4">4+</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Property Type</label>
+          <div class="quick-filters">
+            <button class="chip" data-type="house" onclick="toggleTypeFilter(event)">House</button>
+            <button class="chip" data-type="apartment" onclick="toggleTypeFilter(event)">Apartment</button>
+            <button class="chip" data-type="condo" onclick="toggleTypeFilter(event)">Condo</button>
+            <button class="chip" data-type="land" onclick="toggleTypeFilter(event)">Land</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Sort</label>
+          <select id="sortBy">
+            <option value="relevance">Relevance</option>
+            <option value="price-asc">Price — Low to High</option>
+            <option value="price-desc">Price — High to Low</option>
+          </select>
+        </div>
+        <div style="margin-top:8px">
+          <button onclick="applyFilters()">Apply Filters</button>
+        </div>
+      </aside>
+
+      <section>
+        <div class="results-top">
+          <div class="muted" id="resultsCount">Showing 0 listings</div>
+          <div class="muted">Browse curated properties</div>
+        </div>
+
+        <div id="listings" class="grid"></div>
+
+        <div id="emptyState" class="empty" style="display:none">No properties match your filters. Try broadening your search.</div>
+
+        <footer>© <span id="year"></span> BrightHome Realty — Built with ❤️</footer>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal: Inquiry -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle">Inquire about this property</h3>
+      <form id="inquiryForm">
+        <input type="hidden" id="inquiryPropertyId" />
+        <div class="field"><label>Your name</label><input id="inquiryName" type="text" required /></div>
+        <div class="field"><label>Your email</label><input id="inquiryEmail" type="email" required /></div>
+        <div class="field"><label>Message</label><textarea id="inquiryMessage" rows="4" style="width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef"></textarea></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+          <button type="button" class="btn-outline" onclick="closeModal()">Cancel</button>
+          <button type="submit">Send Inquiry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // --- Sample property data ---
+    const properties = [
+      { id: 'P-1001', title: 'Sunny 3BR Family House', type: 'house', purpose: 'sale', price: 420000, beds: 3, baths:2, city: 'Austin', lat:30.2672, lng:-97.7431, img: 'https://images.unsplash.com/photo-1560184897-6b3e1b4f7f3e?auto=format&fit=crop&w=1200&q=60', desc:'Spacious backyard, modern kitchen, great school district.' },
+      { id: 'P-1002', title: 'Downtown Modern Apartment', type: 'apartment', purpose: 'rent', price: 2200, beds: 1, baths:1, city: 'San Francisco', img: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=60', desc:'Walkable neighborhood, skyline views, building amenities.' },
+      { id: 'P-1003', title: 'Cozy 2BR Condo', type: 'condo', purpose: 'sale', price: 315000, beds:2, baths:2, city:'Seattle', img:'https://images.unsplash.com/photo-1572120360610-d971b9b9f0a3?auto=format&fit=crop&w=1200&q=60', desc:'Corner unit, secure building, close to transit.'},
+      { id: 'P-1004', title: 'Lakeside Land Parcel', type: 'land', purpose: 'sale', price: 150000, beds:0, baths:0, city:'Lake Tahoe', img:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1200&q=60', desc:'Rare development opportunity with lake access.'},
+      { id: 'P-1005', title: 'Suburban 4BR with Pool', type: 'house', purpose: 'sale', price: 685000, beds:4, baths:3, city:'Dallas', img:'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=60', desc:'Private pool, vaulted ceilings, 2-car garage.'},
+      { id: 'P-1006', title: 'Studio Near University', type: 'apartment', purpose: 'rent', price: 950, beds:0, baths:1, city:'Boston', img:'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=60', desc:'Affordable studio, short walk to campus.'}
+    ];
+
+    // UI refs
+    const listingsEl = document.getElementById('listings');
+    const resultsCountEl = document.getElementById('resultsCount');
+    const emptyState = document.getElementById('emptyState');
+    const yearEl = document.getElementById('year');
+    const miniSearch = document.getElementById('miniSearch');
+
+    // state
+    let activeTypeFilters = new Set();
+
+    // init
+    function init(){
+      yearEl.textContent = new Date().getFullYear();
+      renderListings(properties);
+      document.getElementById('inquiryForm').addEventListener('submit', handleInquiry);
+      miniSearch.addEventListener('input', () => { document.getElementById('filterPurpose').value = 'any'; applyFilters(); });
+    }
+
+    function renderListings(list){
+      listingsEl.innerHTML='';
+      if(!list.length){ emptyState.style.display='block'; resultsCountEl.textContent = 'Showing 0 listings'; return; }
+      emptyState.style.display='none';
+      resultsCountEl.textContent = `Showing ${list.length} listing${list.length>1?'s':''}`;
+      list.forEach(p => {
+        const card = document.createElement('article');
+        card.className='card';
+        card.innerHTML = `
+          <div class="media" style="background-image:url('${p.img}')"></div>
+          <div class="body">
+            <div class="meta"><div><strong>${p.title}</strong><div class="muted" style="font-size:13px">${p.city} • ${capitalize(p.type)} • ${p.purpose}</div></div><div class="price">${formatPrice(p.price,p.purpose)}</div></div>
+            <div class="attrs">${p.beds>0?`<span>${p.beds} bd</span>`:''}${p.baths?`<span>${p.baths} ba</span>`:''}<span>${p.type}</span></div>
+            <div class="desc">${p.desc}</div>
+            <div class="cta">
+              <button onclick="openInquiry('${p.id}')">Inquire</button>
+              <button class="btn-outline" onclick="viewDetails('${p.id}')">View</button>
+            </div>
+          </div>
+        `;
+        listingsEl.appendChild(card);
+      })
+    }
+
+    function formatPrice(price, purpose){
+      if(purpose === 'rent') return `$${price.toLocaleString()}/mo`;
+      return `$${price.toLocaleString()}`;
+    }
+    function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+
+    // Filtering logic
+    function applyFilters(){
+      const purpose = document.getElementById('filterPurpose').value;
+      const minPrice = Number(document.getElementById('minPrice').value || 0);
+      const maxPriceRaw = document.getElementById('maxPrice').value;
+      const maxPrice = maxPriceRaw === '' ? Infinity : Number(maxPriceRaw);
+      const beds = document.getElementById('filterBeds').value;
+      const sortBy = document.getElementById('sortBy').value;
+      const searchQ = (miniSearch.value || '').toLowerCase().trim();
+
+      let out = properties.filter(p => {
+        if(purpose !== 'any' && p.purpose !== purpose) return false;
+        if(p.price < minPrice) return false;
+        if(p.price > maxPrice) return false;
+        if(beds !== 'any' && p.beds < Number(beds)) return false;
+        if(activeTypeFilters.size && !activeTypeFilters.has(p.type)) return false;
+        if(searchQ){
+          const hay = (p.title + ' ' + p.city + ' ' + p.desc).toLowerCase();
+          if(!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      if(sortBy === 'price-asc') out.sort((a,b)=>a.price-b.price);
+      if(sortBy === 'price-desc') out.sort((a,b)=>b.price-a.price);
+
+      renderListings(out);
+    }
+
+    function resetFilters(){
+      document.getElementById('filterPurpose').value='any';
+      document.getElementById('minPrice').value='';
+      document.getElementById('maxPrice').value='';
+      document.getElementById('filterBeds').value='any';
+      document.getElementById('sortBy').value='relevance';
+      miniSearch.value='';
+      activeTypeFilters.clear();
+      document.querySelectorAll('.chip').forEach(c=>c.style.borderColor='#e6e9ef');
+      applyFilters();
+    }
+
+    function toggleTypeFilter(e){
+      const btn = e.currentTarget || e.target;
+      const t = btn.dataset.type;
+      if(activeTypeFilters.has(t)){ activeTypeFilters.delete(t); btn.style.borderColor='#e6e9ef'; }
+      else{ activeTypeFilters.add(t); btn.style.borderColor='var(--accent)'; }
+      applyFilters();
+    }
+
+    // Mini interactions
+    function viewDetails(id){
+      const p = properties.find(x=>x.id===id);
+      if(!p) return;
+      alert(`${p.title}\n\n${p.desc}\n\nPrice: ${formatPrice(p.price,p.purpose)}\nLocation: ${p.city}`);
+    }
+
+    // Inquiry modal
+    function openInquiry(propertyId){
+      document.getElementById('inquiryPropertyId').value = propertyId;
+      document.getElementById('modalBackdrop').style.display = 'flex';
+      document.getElementById('inquiryName').focus();
+    }
+    function closeModal(){ document.getElementById('modalBackdrop').style.display='none'; }
+
+    function handleInquiry(e){
+      e.preventDefault();
+      const id = document.getElementById('inquiryPropertyId').value;
+      const name = document.getElementById('inquiryName').value.trim();
+      const email = document.getElementById('inquiryEmail').value.trim();
+      const message = document.getElementById('inquiryMessage').value.trim();
+      const prop = properties.find(p=>p.id===id);
+      if(!name || !email){ alert('Please provide name and email.'); return; }
+
+      // For demo purposes we'll 'send' the inquiry by storing in localStorage and printing to console.
+      const inquiries = JSON.parse(localStorage.getItem('bh_inquiries') || '[]');
+      const record = { id: `I-${Date.now()}`, propertyId: id, propertyTitle: prop?prop.title:'N/A', name, email, message, createdAt: new Date().toISOString() };
+      inquiries.push(record);
+      localStorage.setItem('bh_inquiries', JSON.stringify(inquiries));
+      console.log('Inquiry sent', record);
+
+      // user feedback
+      closeModal();
+      alert('Thanks, your inquiry was submitted. Our agent will contact you soon (demo only).');
+      document.getElementById('inquiryForm').reset();
+    }
+
+    // utilities
+    function openURL(url){ window.open(url,'_blank'); }
+
+    // small onboarding: apply filters when controls change
+    document.getElementById('filterPurpose').addEventListener('change', applyFilters);
+    document.getElementById('minPrice').addEventListener('input', applyFilters);
+    document.getElementById('maxPrice').addEventListener('input', applyFilters);
+    document.getElementById('filterBeds').addEventListener('change', applyFilters);
+    document.getElementById('sortBy').addEventListener('change', applyFilters);
+
+    // keyboard: Esc closes modal
+    window.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+    // initial run
+    init();
+  </script>
+</body>
+</html>
